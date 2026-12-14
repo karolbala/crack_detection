@@ -71,7 +71,8 @@ def main():
     trainer = L.Trainer(**cfg["trainer"], logger = mlf, callbacks = callbacks)
 
     trainer.fit(model, dm) #treining
-    trainer.test(model, dm,  ckpt_path="best") #test
+    if not cfg["trainer"].get("fast_dev_run"):   # przy fast_dev_run nie ma checkpointów, więc "best" nie istnieje
+        trainer.test(model, dm, ckpt_path="best")   # test na najlepszym checkpoincie
 
 
 
