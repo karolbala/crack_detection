@@ -1,0 +1,40 @@
+# Trening na kaflach 512 ze zbioru Zenodo (UAV 10-50 m), oficjalny podział autorów.
+# Najpierw: create_manifest (zenodo_uav) -> make_tiles -> ten config.
+seed: 42
+
+# argumenty CrackDataModule
+data:
+  manifest: manifests/zenodo_uav_tiles.csv
+  data_dir: data/tiles/zenodo_uav
+  batch_size: 16
+  eval_batch_size: 16   # kafle mają jeden rozmiar, więc walidacja też w batchach
+  num_workers: 8        # na VM z Linuksem; na Windowsie 0
+  crop: 448             # losowy wycinek z kafla 512 (różnorodność)
+  scale_limit: 0.2      # skala 0.8-1.2x: kafle są już w natywnej skali, tylko lekka augmentacja
+
+# argumenty CrackSegModel
+model:
+  arch: Unet
+  encoder: resnet34
+  lr: 3.0e-4
+
+# argumenty L.Trainer
+trainer:
+  max_epochs: 25        # epoka = wszystkie kafle, więc epok potrzeba mniej niż przy DeepCracku
+  accelerator: auto
+  devices: 1
+  precision: 16-mixed   # na GPU; na CPU zmień na 32
+  log_every_n_steps: 50
+  default_root_dir: outputs
+
+callbacks:
+  monitor: val/dice
+  mode: max
+  patience: 6
+  save_top_k: 1
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: crackseg
+  run_name: unet_r34_zenodo_uav10-50_tiles512
+  log_model: false
