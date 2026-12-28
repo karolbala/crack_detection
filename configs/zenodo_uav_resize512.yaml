@@ -1,0 +1,38 @@
+# Wariant porównawczy: całe zdjęcia zmniejszone do 512x512 (jak autorzy zbioru), ten sam U-Net i podział.
+# Najpierw: make_resized -> ten config. Różni się od zenodo_uav.yaml tylko danymi, wycinkiem i liczbą epok.
+seed: 42
+
+data:
+  manifest: manifests/zenodo_uav_resized512.csv
+  data_dir: data/resized/zenodo_uav_512
+  batch_size: 16
+  eval_batch_size: 16
+  num_workers: 4
+  crop: 512             # obraz ma 512 - augmentacja skali + wycinek 512 (po zmniejszeniu dopełnienie)
+  scale_limit: 0.2      # ta sama lekka augmentacja skali co przy kaflach
+
+model:
+  arch: Unet
+  encoder: resnet34
+  lr: 3.0e-4
+
+trainer:
+  max_epochs: 200       # epoka = 1315 zdjęć = ~82 batche, więc epok potrzeba dużo (autorzy: ~195)
+  accelerator: auto
+  devices: 1
+  precision: 16-mixed
+  log_every_n_steps: 20
+  benchmark: true
+  default_root_dir: outputs
+
+callbacks:
+  monitor: val/dice
+  mode: max
+  patience: 30
+  save_top_k: 1
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: crackseg
+  run_name: unet_r34_zenodo_uav10-50_resize512
+  log_model: false
