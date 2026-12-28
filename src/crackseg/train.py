@@ -34,6 +34,10 @@ def build_parser() -> argparse.ArgumentParser:
     '''utility function to build parser based on args'''
     parser = argparse.ArgumentParser(description="CLI for model training")
     parser.add_argument("config", nargs="?", default="configs/base.yaml")
+    parser.add_argument("--test_ckpt", default = None)
+
+
+
     return parser
 
 def build_callbacks(cfg: dict) -> list[L.Callback]:
@@ -70,9 +74,12 @@ def main():
     model = CrackSegModel(**cfg["model"]) #Wczytanie Archiketury/modelu
     trainer = L.Trainer(**cfg["trainer"], logger = mlf, callbacks = callbacks)
 
-    trainer.fit(model, dm) #treining
-    if not cfg["trainer"].get("fast_dev_run"):   # przy fast_dev_run nie ma checkpointów, więc "best" nie istnieje
-        trainer.test(model, dm, ckpt_path="best")   # test na najlepszym checkpoincie
+    if args.test_ckpt:                                   # tryb samego testu na gotowym checkpoincie
+        trainer.test(model, dm, ckpt_path=args.test_ckpt)
+    else:
+        trainer.fit(model, dm) #treining
+        if not cfg["trainer"].get("fast_dev_run"):   # przy fast_dev_run nie ma checkpointów, więc "best" nie istnieje
+            trainer.test(model, dm, ckpt_path="best")   # test na najlepszym checkpoincie
 
 
 

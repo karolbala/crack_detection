@@ -1,5 +1,4 @@
-# Trening na kaflach 512 ze zbioru Zenodo (UAV 10-50 m), oficjalny podział autorów.
-# Najpierw: create_manifest (zenodo_uav) -> make_tiles -> ten config.
+# Trening na kaflach 512 ze zbioru Zenodo (UAV 10-50 m), oficjalny podział autorów.# Najpierw: create_manifest (zenodo_uav) -> make_tiles -> ten config.
 seed: 42
 
 # argumenty CrackDataModule
@@ -8,9 +7,9 @@ data:
   data_dir: data/tiles/zenodo_uav
   batch_size: 16
   eval_batch_size: 16   # kafle mają jeden rozmiar, więc walidacja też w batchach
-  num_workers: 8        # na VM z Linuksem; na Windowsie 0
-  crop: 448             # losowy wycinek z kafla 512 (różnorodność)
-  scale_limit: 0.2      # skala 0.8-1.2x: kafle są już w natywnej skali, tylko lekka augmentacja
+  num_workers: 4        # na VM z Linuksem; na Windowsie 0
+  crop: 384             # losowy wycinek z kafla 512 (różnorodność)
+  scale_limit: 0.5      # skala 0.8-1.2x: kafle są już w natywnej skali, tylko lekka augmentacja
 
 # argumenty CrackSegModel
 model:
@@ -26,6 +25,9 @@ trainer:
   precision: 16-mixed   # na GPU; na CPU zmień na 32
   log_every_n_steps: 50
   default_root_dir: outputs
+  max_epochs: 20
+  limit_train_batches: 1000   # „epoka” = 1000 batchy zamiast 4726
+  benchmark: true             # cuDNN sam dobiera najszybszy algorytm konwolucji
 
 callbacks:
   monitor: val/dice
