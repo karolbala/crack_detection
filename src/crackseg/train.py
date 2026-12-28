@@ -2,7 +2,7 @@ import logging
 import yaml
 import argparse
 import lightning as L
-from lightning.pytorch.callbacks import ModelCheckpoint, EarlyStopping
+from lightning.pytorch.callbacks import ModelCheckpoint, EarlyStopping, LearningRateMonitor
 from lightning.pytorch.loggers import MLFlowLogger
 from pathlib import Path
 from crackseg.datamodule import CrackDataModule
@@ -45,13 +45,17 @@ def build_callbacks(cfg: dict) -> list[L.Callback]:
     cfg = cfg["callbacks"]
     cfg_monitor = cfg["monitor"]
     cfg_mode = cfg["mode"]
-    cfg_save = cfg["save_top_k"]
-    cfg_patience = cfg["patience"]
 
-    checkpoint = ModelCheckpoint(monitor=cfg_monitor, mode=cfg_mode, save_top_k=cfg_save)
-    early_stopping = EarlyStopping(monitor=cfg_monitor, mode=cfg_mode, patience=cfg_patience)
+    checkpoint = ModelCheckpoint(
+        monitor=cfg_monitor, mode=cfg_mode, save_top_k=cfg["save_top_k"],
+        save_last=True,                                   #
+        filename="{epoch}-{step}-{val/dice:.4f}",
+        auto_insert_metric_name=False,
+    )
+    early_stopping = EarlyStopping(monitor=cfg_monitor, mode=cfg_mode, patience=cfg["patience"])
+    lr_monitor = LearningRateMonitor(logging_interval="epoch")
 
-    return [checkpoint, early_stopping]
+    return [checkpoint, early_stopping, lr_monitor]
 
 def main():
     '''main function for running model training/inference'''

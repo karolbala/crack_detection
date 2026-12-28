@@ -1,0 +1,42 @@
+# B: jak A, ale tylko pułapy 30-50 m (GSD zbliżony do danych docelowych TPI/AGH).
+# Te same pliki kafli co A; manifest = manifest kafli A przefiltrowany do uav_height_m >= 30.
+seed: 42
+
+# argumenty CrackDataModule
+data:
+  manifest: manifests/zenodo_uav_30-50_tiles.csv
+  data_dir: data/tiles/zenodo_uav
+  batch_size: 16
+  eval_batch_size: 16   # kafle mają jeden rozmiar, więc walidacja też w batchach
+  num_workers: 4        # na VM z Linuksem; na Windowsie 0
+  crop: 384             # losowy wycinek z kafla 512 (różnorodność)
+  scale_limit: 0.5      # skala 0.5-1.5x
+
+# argumenty CrackSegModel
+model:
+  arch: Unet
+  encoder: resnet34
+  lr: 3.0e-4            # początkowy lr; cosinus schodzi do 1% w ostatniej epoce
+
+# argumenty L.Trainer
+trainer:
+  max_epochs: 40
+  limit_train_batches: 1000   # „epoka” = 1000 batchy (16 000 kafli), łącznie 40 000 kroków
+  accelerator: auto
+  devices: 1
+  precision: 16-mixed   # na GPU; na CPU zmień na 32
+  log_every_n_steps: 50
+  benchmark: true       # cuDNN sam dobiera najszybszy algorytm konwolucji
+  default_root_dir: outputs
+
+callbacks:
+  monitor: val/dice
+  mode: max
+  patience: 15          # duży, żeby early stopping nie urwał treningu przed spadkiem lr
+  save_top_k: 1
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: crackseg
+  run_name: B_unet_r34_uav30-50_tiles512_cos40
+  log_model: false

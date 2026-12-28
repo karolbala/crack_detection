@@ -1,0 +1,38 @@
+# C: jak A, ale całe zdjęcia zmniejszone do 512x512 (jak autorzy zbioru) zamiast kafli w natywnej rozdzielczości.
+# Najpierw: make_resized -> ten config. Ta sama sieć, lr, augmentacja i harmonogram co A.
+seed: 42
+
+data:
+  manifest: manifests/zenodo_uav_resized512.csv
+  data_dir: data/resized/zenodo_uav_512
+  batch_size: 16
+  eval_batch_size: 16
+  num_workers: 4
+  crop: 512             # obraz ma 512: wycinek = całe zdjęcie
+  scale_limit: 0.5      # ta sama augmentacja skali co w A
+
+model:
+  arch: Unet
+  encoder: resnet34
+  lr: 3.0e-4
+
+trainer:
+  max_epochs: 480       # epoka = ~82 batche (1315 zdjęć / 16) -> 480 epok = ~40 000 kroków, tyle co A
+  accelerator: auto
+  devices: 1
+  precision: 16-mixed
+  log_every_n_steps: 20
+  benchmark: true
+  default_root_dir: outputs
+
+callbacks:
+  monitor: val/dice
+  mode: max
+  patience: 180         # ta sama proporcja co w A (15/40 treningu)
+  save_top_k: 1
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: crackseg
+  run_name: C_unet_r34_uav10-50_resize512_cos
+  log_model: false
